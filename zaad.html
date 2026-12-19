@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZAAD Services - USSD Web App</title>
+  <style>
+    :root {
+      --green: #1f7a3e;
+      --green-dark: #14532d;
+      --bg: #eef4ef;
+      --phone-bg: #f5f6f7;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(160deg, var(--green-dark), var(--green) 45%, var(--bg) 45%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 14px;
+    }
+
+    .topbar {
+      color: #fff;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: 0.5px;
+    }
+
+    .topbar p {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      opacity: 0.9;
+    }
+
+    .phone {
+      width: 340px;
+      max-width: 100%;
+      background: #18181b;
+      border-radius: 36px;
+      padding: 16px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    .speaker {
+      width: 64px;
+      height: 6px;
+      background: #3f3f46;
+      border-radius: 999px;
+      margin: 0 auto 12px;
+    }
+
+    .screen {
+      background: var(--phone-bg);
+      border-radius: 16px;
+      overflow: hidden;
+      min-height: 460px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .ussd-header {
+      background: var(--green);
+      color: #fff;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    .ussd-body {
+      padding: 14px;
+      color: var(--text);
+      font-size: 0.92rem;
+      line-height: 1.5;
+      flex: 1;
+    }
+
+    .menu-list {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0 0;
+    }
+
+    .menu-list li {
+      padding: 4px 2px;
+      border-bottom: 1px dashed #e5e7eb;
+    }
+
+    .menu-list li:last-child {
+      border-bottom: none;
+    }
+
+    .status-msg {
+      background: #dcfce7;
+      border: 1px solid #86efac;
+      color: #14532d;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      margin-bottom: 10px;
+      white-space: pre-line;
+    }
+
+    .error-msg {
+      background: #fee2e2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      margin-bottom: 10px;
+    }
+
+    .history-item {
+      font-size: 0.8rem;
+      padding: 6px 0;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .reply-box {
+      border-top: 1px solid var(--border);
+      background: #fff;
+      padding: 10px 12px;
+    }
+
+    .reply-box label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .reply-box input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .reply-box input:focus {
+      border-color: var(--green);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-top: 1px solid var(--border);
+      background: #fff;
+    }
+
+    .actions button {
+      border: none;
+      background: transparent;
+      padding: 12px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--green-dark);
+    }
+
+    .actions button:first-child {
+      border-right: 1px solid var(--border);
+      color: #374151;
+    }
+
+    .actions button:hover {
+      background: #f3f4f6;
+    }
+
+    .home-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2px solid #52525b;
+      margin: 14px auto 2px;
+      background: #111;
+      cursor: pointer;
+    }
+
+    .meta-bar {
+      width: 340px;
+      max-width: 100%;
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: #374151;
+    }
+
+    .meta-bar button {
+      border: 1px solid #9ca3af;
+      background: #fff;
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 0.78rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>ZAAD SERVICES</h1>
+    <p>Interactive USSD Simulator (LocalStorage)</p>
+  </div>
+
+  <div class="phone">
+    <div class="speaker"></div>
+    <div class="screen">
+      <div>
+        <div class="ussd-header" id="headerTitle">-ZAAD SERVICES-</div>
+        <div class="ussd-body" id="screenContent"></div>
+      </div>
+
+      <div>
+        <div class="reply-box" id="replySection">
+          <label for="ussdInput">Reply</label>
+          <input id="ussdInput" type="text" placeholder="Gali doorasho (1-10)..." autocomplete="off" />
+        </div>
+        <div class="actions">
+          <button type="button" id="cancelBtn">Cancel</button>
+          <button type="button" id="sendBtn">Send</button>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="home-btn" id="homeBtn" title="Reset to Main Menu"></button>
+  </div>
+
+  <div class="meta-bar">
+    <span id="liveBalance">Balance: $0.00</span>
+    <button type="button" id="resetDataBtn">Reset Demo Data</button>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "zaad_sim_state_v1";
+
+    const defaultState = {
+      pin: "1234",
+      balance: 250.0,
+      transactions: [
+        { type: "Init", detail: "Opening ZAAD balance", amount: 250.0, date: new Date().toLocaleString() }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultState));
+          return structuredClone(defaultState);
+        }
+        return JSON.parse(raw);
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateBalanceBar();
+    }
+
+    let state = loadState();
+
+    // Navigation views:
+    // "menu" | "pin_balance" | "send_phone" | "send_amount" | "send_pin" |
+    // "withdraw_agent" | "withdraw_amount" | "paybill_code" | "paybill_amount" |
+    // "history" | "evoucher" | "account" | "cancel_bank" | "result"
+    let view = "menu";
+    let draft = {};
+    let banner = null; // { type: "ok" | "err", text: string }
+
+    const headerTitle = document.getElementById("headerTitle");
+    const screenContent = document.getElementById("screenContent");
+    const replySection = document.getElementById("replySection");
+    const ussdInput = document.getElementById("ussdInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const cancelBtn = document.getElementById("cancelBtn");
+    const homeBtn = document.getElementById("homeBtn");
+    const liveBalance = document.getElementById("liveBalance");
+    const resetDataBtn = document.getElementById("resetDataBtn");
+
+    function updateBalanceBar() {
+      liveBalance.textContent = `Balance: $${Number(state.balance).toFixed(2)}`;
+    }
+
+    function addTx(type, detail, amount) {
+      state.transactions.unshift({
+        type,
+        detail,
+        amount,
+        date: new Date().toLocaleString()
+      });
+      state.transactions = state.transactions.slice(0, 20);
+    }
+
+    function setBanner(type, text) {
+      banner = { type, text };
+    }
+
+    function clearBanner() {
+      banner = null;
+    }
+
+    function goMenu(msg = null) {
+      view = "menu";
+      draft = {};
+      if (msg) setBanner("ok", msg);
+      render();
+    }
+
+    function render() {
+      updateBalanceBar();
+      ussdInput.value = "";
+      replySection.style.display = "block";
+
+      let bannerHtml = "";
+      if (banner) {
+        const cls = banner.type === "err" ? "error-msg" : "status-msg";
+        bannerHtml = `<div class="${cls}">${banner.text}</div>`;
+      }
+
+      if (view === "menu") {
+        headerTitle.textContent = "-ZAAD SERVICES-";
+        screenContent.innerHTML = `
+          ${bannerHtml}
+          <ul class="menu-list">
+            <li>1. Show Balance</li>
+            <li>2. Send Money</li>
+            <li>3. Withdraw Cash</li>
+            <li>4. Pay Bill</li>
+            <li>5. Show Tran</li>
+            <li>6. E-Voucher</li>
+            <li>7. Account Management</li>
+            <li>8. Cancelation Bank</li>
+            <li>9. Tala</li>
+            <li>10. Exit</li>
+          </ul>
+        `;
+      } else if (view === "pin_balance") {
+        headerTitle.textContent = "Show Balance";
+        screenContent.innerHTML = `${bannerHtml}<p>Fadlan geli PIN-kaaga (Demo PIN: 1234):</p>`;
+      } else if (view === "send_phone") {
+        headerTitle.textContent = "Send Money";
+        screenContent.innerHTML = `${bannerHtml}<p>Fadlan geli lambarka qofka aad u dirayso:</p>`;
+      } else if (view === "send_amount") {
+        headerTitle.textContent = "Send Money";
+        screenContent.innerHTML = `${bannerHtml}<p>U diraya: <strong>${draft.phone}</strong><br/>Geli lacagta ($):</p>`;
+      } else if (view === "send_pin") {
+        headerTitle.textContent = "Confirm Send";
+        screenContent.innerHTML = `${bannerHtml}<p>Dir $${draft.amount.toFixed(2)} -> ${draft.phone}<br/>Geli PIN-ka:</p>`;
+      } else if (view === "withdraw_agent") {
+        headerTitle.textContent = "Withdraw Cash";
+        screenContent.innerHTML = `${bannerHtml}<p>Geli lambarka wakiilka (Agent):</p>`;
+      } else if (view === "withdraw_amount") {
+        headerTitle.textContent = "Withdraw Cash";
+        screenContent.innerHTML = `${bannerHtml}<p>Wakiil: <strong>${draft.agent}</strong><br/>Geli lacagta lala baxayo ($):</p>`;
+      } else if (view === "paybill_code") {
+        headerTitle.textContent = "Pay Bill";
+        screenContent.innerHTML = `${bannerHtml}<p>Geli lambarka biilka / Merchant code:</p>`;
+      } else if (view === "paybill_amount") {
+        headerTitle.textContent = "Pay Bill";
+        screenContent.innerHTML = `${bannerHtml}<p>Biil: <strong>${draft.billCode}</strong><br/>Geli lacagta ($):</p>`;
+      } else if (view === "history") {
+        headerTitle.textContent = "Show Tran";
+        const items = state.transactions
+          .slice(0, 6)
+          .map(t => `<div class="history-item"><strong>${t.type}</strong>: ${t.detail} ($${Number(t.amount).toFixed(2)})<br/><small>${t.date}</small></div>`)
+          .join("");
+        screenContent.innerHTML = `${bannerHtml}${items || "<p>Wax dhaqdhaqaaq ah ma jiraan.</p>"}`;
+        replySection.style.display = "none";
+      } else if (view === "evoucher") {
+        headerTitle.textContent = "E-Voucher";
+        screenContent.innerHTML = `${bannerHtml}<p>Geli qiimaha E-Voucher-ka ($):</p>`;
+      } else if (view === "account") {
+        headerTitle.textContent = "Account Management";
+        screenContent.innerHTML = `${bannerHtml}<p>1. Change PIN<br/>2. Reset Balance ($250)</p>`;
+      } else if (view === "change_pin") {
+        headerTitle.textContent = "Change PIN";
+        screenContent.innerHTML = `${bannerHtml}<p>Geli PIN cusub (4 tiro):</p>`;
+      } else if (view === "cancel_bank") {
+        headerTitle.textContent = "Cancelation Bank";
+        screenContent.innerHTML = `${bannerHtml}<p>Geli tixraaca bankiga ee la joojinayo:</p>`;
+      } else if (view === "tala") {
+        headerTitle.textContent = "Tala";
+        screenContent.innerHTML = `${bannerHtml}<p>Geli qaddarka Tala-da aad codsanayso ($):</p>`;
+      } else if (view === "exit") {
+        headerTitle.textContent = "Session Ended";
+        screenContent.innerHTML = `${bannerHtml}<p>Waad ku mahadsantahay adeegsiga ZAAD Services. Riix Cancel ama Home si aad u bilowdo.</p>`;
+        replySection.style.display = "none";
+      }
+
+      ussdInput.focus();
+    }
+
+    function handleSend() {
+      const val = ussdInput.value.trim();
+      clearBanner();
+
+      if (view === "menu") {
+        const map = {
+          "1": "pin_balance",
+          "2": "send_phone",
+          "3": "withdraw_agent",
+          "4": "paybill_code",
+          "5": "history",
+          "6": "evoucher",
+          "7": "account",
+          "8": "cancel_bank",
+          "9": "tala",
+          "10": "exit"
+        };
+        if (!map[val]) {
+          setBanner("err", "Doorasho khaldan. Geli 1 ilaa 10.");
+          return render();
+        }
+        view = map[val];
+        return render();
+      }
+
+      if (view === "pin_balance") {
+        if (val !== state.pin) {
+          setBanner("err", "PIN-ku waa khalad (Demo: 1234).");
+          return render();
+        }
+        return goMenu(`Hadhaagaagu waa $${Number(state.balance).toFixed(2)}`);
+      }
+
+      if (view === "send_phone") {
+        if (!val) return setBanner("err", "Geli lambar."), render();
+        draft.phone = val;
+        view = "send_amount";
+        return render();
+      }
+
+      if (view === "send_amount") {
+        const amt = Number(val);
+        if (!amt || amt <= 0) return setBanner("err", "Geli lacag sax ah."), render();
+        if (amt > state.balance) return setBanner("err", "Hadhaagaagu kuma filna."), render();
+        draft.amount = amt;
+        view = "send_pin";
+        return render();
+      }
+
+      if (view === "send_pin") {
+        if (val !== state.pin) return setBanner("err", "PIN-ku waa khalad."), render();
+        state.balance -= draft.amount;
+        addTx("Send Money", `To ${draft.phone}`, -draft.amount);
+        saveState();
+        return goMenu(`Waxaad $${draft.amount.toFixed(2)} u dirtay ${draft.phone}.`);
+      }
+
+      if (view === "withdraw_agent") {
+        if (!val) return setBanner("err", "Geli lambar wakiil."), render();
+        draft.agent = val;
+        view = "withdraw_amount";
+        return render();
+      }
+
+      if (view === "withdraw_amount") {
+        const amt = Number(val);
+        if (!amt || amt <= 0 || amt > state.balance) return setBanner("err", "Lacag khaldan ama hadhaag yar."), render();
+        state.balance -= amt;
+        addTx("Withdraw", `Agent ${draft.agent}`, -amt);
+        saveState();
+        return goMenu(`Waxaad kala baxday $${amt.toFixed(2)} wakiil ${draft.agent}.`);
+      }
+
+      if (view === "paybill_code") {
+        if (!val) return setBanner("err", "Geli code biil."), render();
+        draft.billCode = val;
+        view = "paybill_amount";
+        return render();
+      }
+
+      if (view === "paybill_amount") {
+        const amt = Number(val);
+        if (!amt || amt <= 0 || amt > state.balance) return setBanner("err", "Lacag khaldan ama hadhaag yar."), render();
+        state.balance -= amt;
+        addTx("Pay Bill", `Code ${draft.billCode}`, -amt);
+        saveState();
+        return goMenu(`Biilka ${draft.billCode} ($${amt.toFixed(2)}) waa la bixiyay.`);
+      }
+
+      if (view === "evoucher") {
+        const amt = Number(val);
+        if (!amt || amt <= 0 || amt > state.balance) return setBanner("err", "Qiime khaldan."), render();
+        state.balance -= amt;
+        addTx("E-Voucher", "Voucher issued", -amt);
+        saveState();
+        return goMenu(`E-Voucher $${amt.toFixed(2)} waa la sameeyay.`);
+      }
+
+      if (view === "account") {
+        if (val === "1") {
+          view = "change_pin";
+          return render();
+        }
+        if (val === "2") {
+          state.balance = 250;
+          addTx("Account", "Balance topped up to $250", 250);
+          saveState();
+          return goMenu("Balance-ka waxaa loo dhigay $250.00.");
+        }
+        return setBanner("err", "Dooro 1 ama 2."), render();
+      }
+
+      if (view === "change_pin") {
+        if (!/^\d{4}$/.test(val)) return setBanner("err", "PIN-ku waa inuu 4 tiro ahaadaa."), render();
+        state.pin = val;
+        saveState();
+        return goMenu("PIN-kii waa la beddelay.");
+      }
+
+      if (view === "cancel_bank") {
+        if (!val) return setBanner("err", "Geli tixraac."), render();
+        addTx("Cancel Bank", `Ref ${val}`, 0);
+        saveState();
+        return goMenu(`Codsiga joojinta bankiga (${val}) waa la diiwaangeliyay.`);
+      }
+
+      if (view === "tala") {
+        const amt = Number(val);
+        if (!amt || amt <= 0) return setBanner("err", "Geli qaddar sax ah."), render();
+        state.balance += amt;
+        addTx("Tala", "Loan credited", amt);
+        saveState();
+        return goMenu(`Tala $${amt.toFixed(2)} ayaa laguugu shubay.`);
+      }
+    }
+
+    sendBtn.addEventListener("click", handleSend);
+    ussdInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleSend();
+    });
+
+    cancelBtn.addEventListener("click", () => {
+      clearBanner();
+      goMenu();
+    });
+
+    homeBtn.addEventListener("click", () => {
+      clearBanner();
+      goMenu();
+    });
+
+    resetDataBtn.addEventListener("click", () => {
+      state = structuredClone(defaultState);
+      saveState();
+      goMenu("Demo data waa la reset gareeyay ($250.00, PIN: 1234).");
+    });
+
+    render();
+  </script>
+</body>
+</html>
